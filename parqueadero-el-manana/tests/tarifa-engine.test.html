@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Pruebas - Motor de tarifas</title>
+<style>
+  body { font-family: 'Courier New', monospace; background:#111; color:#eee; padding:20px; }
+  .ok { color:#7CFC98; }
+  .fail { color:#FF6B6B; font-weight:bold; }
+  table { border-collapse: collapse; width:100%; margin-top:10px; }
+  td, th { border:1px solid #444; padding:6px 10px; text-align:left; font-size:13px; }
+  h1 { font-size:18px; }
+  #resumen { font-size:16px; margin-top:16px; }
+</style>
+</head>
+<body>
+  <h1>Pruebas del motor de liquidacion de tarifas (sin Node.js, corre directo en el navegador)</h1>
+  <p>Cubre los escenarios de prueba pedidos en el encargo: entrada/salida antes de 1 hora, salida en minutos 00-04 tras
+  cumplir hora (gracia), salida desde minuto 05 (se cobra hora adicional), permanencia de varias horas, y aplicacion
+  de tarifa nocturna (pura y en cruce con horario diurno).</p>
+  <table id="tabla">
+    <thead><tr><th>Caso</th><th>Resultado</th><th>Total calculado</th><th>Esperado</th><th>Detalle</th></tr></thead>
+    <tbody></tbody>
+  </table>
+  <div id="resumen"></div>
+
+  <script type="module">
+    import { calcularLiquidacion, TARIFAS_POR_DEFECTO } from '../js/core/tarifas-engine.js';
+
+    function d(y, m, day, h, min) { return new Date(y, m - 1, day, h, min, 0); }
+
+    var casos = [
+      { nombre: 'Caso real del recibo de referencia: moto 07:20pm-08:16pm ($1.500)', ing: d(2026, 12, 7, 19, 20), sal: d(2026, 12, 7, 20, 16), tipo: 'moto', esperado: 1500 },
+      { nombre: 'Entrada y salida antes de completar 1 hora (30 min)', ing: d(2026, 12, 7, 10, 0), sal: d(2026, 12, 7, 10, 30), tipo: 'carro', esperado: 1500 },
+      { nombre: 'Salida exacto al cumplir la hora (60 min)', ing: d(2026, 12, 7, 10, 0), sal: d(2026, 12, 7, 11, 0), tipo: 'carro', esperado: 1500 },
+      { nombre: 'Salida en minuto 02 tras cumplir hora (dentro de gracia)', ing: d(2026, 12, 7, 10, 0), sal: d(2026, 12, 7, 11, 2), tipo: 'carro', esperado: 1500 },
+      { nombre: 'Salida en minuto 04 tras cumplir hora (limite de gracia)', ing: d(2026, 12, 7, 10, 0), sal: d(2026, 12, 7, 11, 4), tipo: 'carro', esperado: 1500 },
+      { nombre: 'Salida en minuto 05 tras cumplir hora (se cobra hora adicional)', ing: d(2026, 12, 7, 10, 0), sal: d(2026, 12, 7, 11, 5), tipo: 'carro', esperado: 3000 },
+      { nombre: 'Permanencia de varias horas (3h30m dentro de gracia = 3h)', ing: d(2026, 12, 7, 8, 0), sal: d(2026, 12, 7, 11, 4), tipo: 'carro', esperado: 4500 },
+      { nombre: 'Permanencia de varias horas (3h30m exacto = 4h)', ing: d(2026, 12, 7, 8, 0), sal: d(2026, 12, 7, 11, 30), tipo: 'carro', esperado: 6000 },
+      { nombre: 'Tarifa nocturna pura, una sola ventana (23:00-00:30)', ing: d(2026, 12, 7, 23, 0), sal: d(2026, 12, 8, 0, 30), tipo: 'carro', esperado: 6000 },
+      { nombre: 'Cruce diurno + nocturno (21:00-23:30)', ing: d(2026, 12, 7, 21, 0), sal: d(2026, 12, 7, 23, 30), tipo: 'carro', esperado: 7500 },
+      { nombre: 'Cruce nocturno + diurno de la manana (23:30-06:30)', ing: d(2026, 12, 7, 23, 30), sal: d(2026, 12, 8, 6, 30), tipo: 'carro', esperado: 7500 },
+      { nombre: 'Dos noches distintas (solo referencia, sin valor fijo esperado)', ing: d(2026, 12, 7, 21, 0), sal: d(2026, 12, 9, 6, 30), tipo: 'carro', esperado: null }
+    ];
+
+    var tbody = document.querySelector('#tabla tbody');
+    var fallos = 0;
+
+    casos.forEach(function (c) {
+      var r = calcularLiquidacion(c.ing, c.sal, c.tipo, TARIFAS_POR_DEFECTO);
+      var ok = c.esperado === null ? true : r.valorTotal === c.esperado;
+      if (!ok) { fallos++; }
+      var tr = document.createElement('tr');
+      var detalle = 'minDiurnos=' + r.minutosDiurnos + ' minNocturnos=' + r.minutosNocturnos +
+        ' ventanasNocturnas=' + r.ventanasNocturnasTocadas + ' horasDiurnas=' + r.horasDiurnasCobradas;
+      tr.innerHTML =
+        '<td>' + c.nombre + '</td>' +
+        '<td class="' + (ok ? 'ok' : 'fail') + '">' + (ok ? 'OK' : 'FALLO') + '</td>' +
+        '<td>$' + r.valorTotal.toLocaleString('es-CO') + '</td>' +
+        '<td>' + (c.esperado === null ? '(sin valor fijo)' : ('$' + c.esperado.toLocaleString('es-CO'))) + '</td>' +
+        '<td>' + detalle + '</td>';
+      tbody.appendChild(tr);
+    });
+
+    document.getElementById('resumen').innerHTML = fallos === 0
+      ? '<span class="ok">TODOS LOS CASOS PASARON (' + casos.length + '/' + casos.length + ')</span>'
+      : '<span class="fail">' + fallos + ' CASO(S) FALLARON de ' + casos.length + '</span>';
+  </script>
+</body>
+</html>

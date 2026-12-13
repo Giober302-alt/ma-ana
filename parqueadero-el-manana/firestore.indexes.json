@@ -1,0 +1,45 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "historialIngresosSalidas",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "placa", "order": "ASCENDING" },
+        { "fieldPath": "fechaHoraIngreso", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "historialIngresosSalidas",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "clienteId", "order": "ASCENDING" },
+        { "fieldPath": "fechaHoraIngreso", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "historialIngresosSalidas",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "tipoVehiculo", "order": "ASCENDING" },
+        { "fieldPath": "fechaHoraIngreso", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "pagos",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "turnoCajaId", "order": "ASCENDING" },
+        { "fieldPath": "fechaHora", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "cajaMovimientos",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "turnoId", "order": "ASCENDING" },
+        { "fieldPath": "fechaHora", "order": "DESCENDING" }
+      ]
+    }
+  ],
+  "fieldOverrides": []
+}

@@ -1,0 +1,187 @@
+rules_version = '2';
+
+// ============================================================================
+// REGLAS DE SEGURIDAD - Sistema de Parqueadero
+// ============================================================================
+// Modelo de permisos por rol (ver tambien README.md y js/data/usuarios.js):
+//   administrador -> acceso total: configura tarifas, usuarios, datos del
+//                    negocio, consulta todos los informes, autoriza
+//                    anulaciones/ajustes, corrige registros, cierra caja.
+//   operador      -> registra ingresos/salidas/pagos, abre/cierra su propio
+//                    turno de caja, imprime recibos. No puede autorizar
+//                    descuentos/anulaciones/ajustes ni modificar usuarios,
+//                    tarifas o configuracion general.
+//   consulta      -> solo lectura de informes autorizados. No puede escribir
+//                    nada.
+//
+// Regla general de integridad: nada se borra. Los "cierres" y "anulaciones"
+// son estados (campos), nunca un delete de documento, para que el historial
+// y la auditoria queden completos. Unicamente la coleccion vehiculosActivos
+// permite delete (al registrar la salida, el vehiculo deja de estar activo;
+// el registro completo permanece para siempre en historialIngresosSalidas).
+// ============================================================================
+
+function isSignedIn() {
+  return request.auth != null;
+}
+
+function usuarioDoc() {
+  return get(/databases/$(database)/documents/usuarios/$(request.auth.uid));
+}
+
+function rolActual() {
+  return isSignedIn() && usuarioDoc().data.activo == true
+    ? usuarioDoc().data.rol
+    : 'ninguno';
+}
+
+function esAdmin() {
+  return rolActual() == 'administrador';
+}
+
+function esOperador() {
+  return rolActual() == 'operador';
+}
+
+function esConsulta() {
+  return rolActual() == 'consulta';
+}
+
+function esAdminUOperador() {
+  return esAdmin() || esOperador();
+}
+
+function puedeLeerInformes() {
+  return esAdmin() || esOperador() || esConsulta();
+}
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------------------------------------------------------------------
+    // USUARIOS
+    // ---------------------------------------------------------------------
+    match /usuarios/{uid} {
+      allow read: if isSignedIn() && (request.auth.uid == uid || esAdmin());
+      allow create: if esAdmin();
+      allow update: if esAdmin() ||
+                       (isSignedIn() && request.auth.uid == uid &&
+                        // un usuario puede actualizar su propio perfil pero
+                        // nunca su propio rol ni su propio estado activo
+                        request.resource.data.rol == resource.data.rol &&
+                        request.resource.data.activo == resource.data.activo);
+      allow delete: if false; // nunca se borra, se desactiva (activo=false)
+    }
+
+    // ---------------------------------------------------------------------
+    // ROLES (catalogo informativo de permisos, lo usa la UI de admin)
+    // ---------------------------------------------------------------------
+    match /roles/{rolId} {
+      allow read: if isSignedIn();
+      allow write: if esAdmin();
+    }
+
+    // ---------------------------------------------------------------------
+    // CONFIGURACION GENERAL DEL PARQUEADERO
+    // ---------------------------------------------------------------------
+    match /configuracion/{docId} {
+      allow read: if isSignedIn();
+      allow write: if esAdmin();
+    }
+
+    // ---------------------------------------------------------------------
+    // TARIFAS
+    // ---------------------------------------------------------------------
+    match /tarifas/{docId} {
+      allow read: if isSignedIn();
+      allow write: if esAdmin();
+    }
+
+    // ---------------------------------------------------------------------
+    // CASAS / CLIENTES / PUNTOS DE COBRO
+    // ---------------------------------------------------------------------
+    match /clientesPuntosCobro/{id} {
+      allow read: if isSignedIn();
+      allow create, update: if esAdminUOperador();
+      allow delete: if esAdmin();
+    }
+
+    // ---------------------------------------------------------------------
+    // VEHICULOS ACTIVOS (doc id = placa -> evita duplicados por diseno)
+    // ---------------------------------------------------------------------
+    match /vehiculosActivos/{placa} {
+      allow read: if isSignedIn();
+      allow create: if esAdminUOperador() && !exists(/databases/$(database)/documents/vehiculosActivos/$(placa));
+      allow update: if esAdminUOperador();
+      allow delete: if esAdminUOperador(); // ocurre al confirmar la salida
+    }
+
+    // ---------------------------------------------------------------------
+    // HISTORIAL DE INGRESOS Y SALIDAS (registro permanente, nunca se borra)
+    // ---------------------------------------------------------------------
+    match /historialIngresosSalidas/{id} {
+      allow read: if puedeLeerInformes();
+      allow create: if esAdminUOperador();
+      // Solo admin puede modificar un registro ya cerrado (correccion con
+      // auditoria obligatoria desde la capa de aplicacion). Mientras esta
+      // "activo", operador/admin pueden cerrarlo (registrar la salida).
+      allow update: if esAdmin() ||
+                       (esOperador() && resource.data.estado == 'activo');
+      allow delete: if false;
+    }
+
+    // ---------------------------------------------------------------------
+    // PAGOS (inmutables; anulaciones/ajustes son un campo, no un borrado)
+    // ---------------------------------------------------------------------
+    match /pagos/{id} {
+      allow read: if puedeLeerInformes();
+      allow create: if esAdminUOperador();
+      allow update: if esAdmin(); // anular/ajustar exige administrador
+      allow delete: if false;
+    }
+
+    // ---------------------------------------------------------------------
+    // RECIBOS (inmutables, garantiza integridad del consecutivo)
+    // ---------------------------------------------------------------------
+    match /recibos/{id} {
+      allow read: if puedeLeerInformes();
+      allow create: if esAdminUOperador();
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // ---------------------------------------------------------------------
+    // CAJA: aperturas, cierres y movimientos
+    // ---------------------------------------------------------------------
+    match /cajaAperturas/{id} {
+      allow read: if puedeLeerInformes();
+      allow create: if esAdminUOperador();
+      allow update: if esAdmin() ||
+                       (esOperador() && resource.data.estado == 'abierta');
+      allow delete: if false;
+    }
+
+    match /cajaCierres/{id} {
+      allow read: if puedeLeerInformes();
+      allow create: if esAdminUOperador();
+      allow update: if esAdmin();
+      allow delete: if false;
+    }
+
+    match /cajaMovimientos/{id} {
+      allow read: if puedeLeerInformes();
+      allow create: if esAdminUOperador();
+      allow update: if esAdmin();
+      allow delete: if false;
+    }
+
+    // ---------------------------------------------------------------------
+    // AUDITORIA (append-only; ni siquiera el administrador puede alterarla)
+    // ---------------------------------------------------------------------
+    match /auditoria/{id} {
+      allow read: if esAdmin();
+      allow create: if isSignedIn();
+      allow update, delete: if false;
+    }
+  }
+}

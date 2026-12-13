@@ -1,0 +1,173 @@
+/* ============================================================================
+   ESTILOS GENERALES
+   ============================================================================ */
+body {
+  background-color: #f1f3f5;
+  font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+}
+
+.login-wrapper {
+  min-height: 100vh;
+  background: linear-gradient(135deg, #0d3b66 0%, #145c9e 100%);
+}
+
+.login-card {
+  width: 100%;
+  max-width: 380px;
+  border-radius: 14px;
+  border: none;
+}
+
+/* ============================================================================
+   LAYOUT CON MENU LATERAL
+   ============================================================================ */
+.layout-con-menu {
+  display: flex;
+  min-height: calc(100vh - 56px);
+}
+
+.menu-lateral {
+  width: 250px;
+  background: #fff;
+  border-right: 1px solid #dee2e6;
+  flex-shrink: 0;
+  transition: margin-left .2s ease;
+}
+
+.menu-lateral .nav-link {
+  color: #343a40;
+  border-radius: 8px;
+  padding: .65rem .9rem;
+  font-size: .95rem;
+  margin-bottom: 2px;
+}
+
+.menu-lateral .nav-link i {
+  width: 22px;
+  text-align: center;
+  margin-right: 6px;
+}
+
+.menu-lateral .nav-link.active {
+  background: #0d3b66;
+  color: #fff;
+}
+
+.menu-lateral .nav-link:hover:not(.active) {
+  background: #eef2f6;
+}
+
+.contenido-principal {
+  flex: 1;
+  overflow-x: auto;
+}
+
+@media (max-width: 991.98px) {
+  .menu-lateral {
+    position: fixed;
+    top: 56px;
+    bottom: 0;
+    left: 0;
+    z-index: 1030;
+    margin-left: -260px;
+    box-shadow: 2px 0 10px rgba(0,0,0,.15);
+  }
+  .menu-lateral.abierto {
+    margin-left: 0;
+  }
+}
+
+/* ============================================================================
+   TABLERO DEL OPERADOR: botones grandes, pensado para pantallas tactiles
+   ============================================================================ */
+.boton-dashboard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  padding: 1.75rem 1rem;
+  border-radius: 16px;
+  border: none;
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: #fff;
+  min-height: 130px;
+  width: 100%;
+  transition: transform .08s ease, filter .15s ease;
+}
+.boton-dashboard:active { transform: scale(0.97); }
+.boton-dashboard i { font-size: 2.1rem; }
+
+.boton-dashboard.bg-ingreso { background: #2f9e44; }
+.boton-dashboard.bg-salida { background: #e8590c; }
+.boton-dashboard.bg-busqueda { background: #1971c2; }
+.boton-dashboard.bg-caja { background: #6741d9; }
+.boton-dashboard.bg-informes { background: #0c8599; }
+.boton-dashboard.bg-recibos { background: #495057; }
+
+.tarjeta-metrica {
+  border-radius: 14px;
+  border: none;
+  box-shadow: 0 1px 4px rgba(0,0,0,.08);
+}
+
+.tarjeta-metrica .valor {
+  font-size: 1.8rem;
+  font-weight: 700;
+}
+
+.badge-nocturna { background: #1a1a2e; color: #ffd43b; }
+
+/* ============================================================================
+   TABLAS DE DATOS
+   ============================================================================ */
+.tabla-datos th { white-space: nowrap; font-size: .82rem; text-transform: uppercase; color: #495057; }
+.tabla-datos td { font-size: .9rem; vertical-align: middle; }
+
+/* ============================================================================
+   RECIBO TERMICO - pantalla (vista previa) y zona de impresion
+   ============================================================================ */
+.recibo-preview {
+  background: #fff;
+  font-family: 'Courier New', Courier, monospace;
+  padding: 14px;
+  border: 1px dashed #adb5bd;
+  margin: 0 auto;
+}
+.recibo-preview.ancho-58mm { width: 58mm; font-size: 10.5px; }
+.recibo-preview.ancho-80mm { width: 80mm; font-size: 12px; }
+.recibo-preview .centro { text-align: center; }
+.recibo-preview .linea { border-top: 1px dashed #000; margin: 6px 0; }
+.recibo-preview .fila { display: flex; justify-content: space-between; gap: 6px; }
+.recibo-preview .total-banda {
+  background: #000;
+  color: #fff;
+  padding: 4px 6px;
+  display: flex;
+  justify-content: space-between;
+  font-weight: bold;
+  margin-top: 6px;
+}
+.recibo-preview img.logo { max-width: 70%; display:block; margin: 0 auto 6px; }
+.recibo-preview .qr-recibo { display:block; margin: 6px auto 0; }
+
+#zona-impresion { display: none; }
+
+@media print {
+  body * { visibility: hidden; }
+  #zona-impresion, #zona-impresion * { visibility: visible; }
+  #zona-impresion {
+    display: block;
+    position: absolute;
+    top: 0;
+    left: 0;
+  }
+  .recibo-preview { border: none; }
+}
+
+/* ============================================================================
+   UTILIDADES
+   ============================================================================ */
+.cursor-pointer { cursor: pointer; }
+.texto-monoespaciado { font-family: 'Courier New', monospace; }

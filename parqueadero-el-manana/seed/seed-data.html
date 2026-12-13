@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Cargar datos de prueba</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="p-4">
+  <div class="container" style="max-width:640px;">
+    <h3>Cargar datos de prueba</h3>
+    <p class="text-muted">
+      Esta pagina crea algunos registros de ejemplo (casas/clientes, tarifas por defecto y un par de
+      ingresos/salidas ya cerrados) para poder probar los informes sin esperar a tener datos reales.
+      <strong>Debes haber iniciado sesion como administrador en la aplicacion principal en este mismo
+      navegador</strong> (Firebase Auth comparte la sesion entre paginas del mismo sitio).
+      Ejecutala una sola vez; si la ejecutas varias veces creara registros de ejemplo repetidos.
+    </p>
+    <button class="btn btn-primary" id="btn-sembrar">Cargar datos de prueba</button>
+    <pre id="salida" class="mt-3 bg-light p-3" style="white-space:pre-wrap;"></pre>
+  </div>
+
+  <script type="module">
+    import { db, doc, setDoc, addDoc, collection } from '../js/core/firebase-init.js';
+    import { TARIFAS_POR_DEFECTO } from '../js/core/tarifas-engine.js';
+    import { CONFIGURACION_POR_DEFECTO } from '../js/data/configuracion.js';
+
+    var salida = document.getElementById('salida');
+    function log(msg) { salida.textContent += msg + '\n'; }
+
+    document.getElementById('btn-sembrar').addEventListener('click', function () {
+      salida.textContent = '';
+      log('Creando configuracion general...');
+
+      setDoc(doc(db, 'configuracion', 'general'), CONFIGURACION_POR_DEFECTO, { merge: true })
+        .then(function () {
+          log('OK configuracion.');
+          log('Creando tarifas por defecto...');
+          return setDoc(doc(db, 'tarifas', 'general'), TARIFAS_POR_DEFECTO, { merge: true });
+        })
+        .then(function () {
+          log('OK tarifas.');
+          log('Creando casas/clientes de ejemplo...');
+          var clientes = [
+            { nombre: 'Casa 12', identificador: '12', tipo: 'casa', activo: true },
+            { nombre: 'Casa 45', identificador: '45', tipo: 'casa', activo: true },
+            { nombre: 'Administracion Conjunto El Manana', identificador: 'ADMIN', tipo: 'punto_de_cobro', activo: true }
+          ];
+          return Promise.all(clientes.map(function (c) { return addDoc(collection(db, 'clientesPuntosCobro'), c); }));
+        })
+        .then(function () {
+          log('OK clientes de ejemplo.');
+          log('Creando un historial de ejemplo ya cerrado (para probar informes)...');
+          var ingreso = new Date();
+          ingreso.setHours(ingreso.getHours() - 2);
+          var salidaFecha = new Date();
+          var registro = {
+            placa: 'ABC123',
+            placaOriginal: 'ABC123',
+            tipoVehiculo: 'carro',
+            espacio: '',
+            clienteId: null,
+            observacionesIngreso: 'Dato de prueba generado por seed-data.html',
+            usuarioIngresoId: 'seed',
+            usuarioIngresoNombre: 'Semilla de prueba',
+            fechaHoraIngreso: ingreso.toISOString(),
+            estado: 'cerrado',
+            fechaHoraSalida: salidaFecha.toISOString(),
+            usuarioSalidaId: 'seed',
+            usuarioSalidaNombre: 'Semilla de prueba',
+            liquidacion: { totalMinutos: 120, minutosDiurnos: 120, minutosNocturnos: 0, horasDiurnasCobradas: 2, ventanasNocturnasTocadas: 0, tarifaHoraAplicada: 1500, tarifaNocturnaAplicada: 6000, valorDiurno: 3000, valorNocturno: 0, valorTotal: 3000 }
+          };
+          return addDoc(collection(db, 'historialIngresosSalidas'), registro);
+        })
+        .then(function () {
+          log('OK historial de ejemplo.');
+          log('\nListo. Ya puedes ir a la aplicacion principal y revisar Informes, Casas/Clientes, etc.');
+        })
+        .catch(function (err) {
+          log('ERROR: ' + (err.message || err));
+          log('\n¿Iniciaste sesion como administrador en la aplicacion principal en este mismo navegador antes de darle click al boton?');
+        });
+    });
+  </script>
+</body>
+</html>
