@@ -5,6 +5,8 @@ import { estado } from '../core/state.js';
 import { alertaError, alertaExito, escapeHtml } from '../core/utils.js';
 import { obtenerConfiguracion, guardarConfiguracion } from '../data/configuracion.js';
 import { obtenerTarifas, guardarTarifas } from '../data/tarifas.js';
+import { exportarTodo, restaurarTodo } from '../core/almacen-local.js';
+import { registrarAuditoria } from '../core/audit.js';
 
 export function render(contenedor) {
   contenedor.innerHTML =
@@ -12,9 +14,11 @@ export function render(contenedor) {
     '<ul class="nav nav-tabs mb-3" id="tabs-config">' +
       '<li class="nav-item"><button class="nav-link active" data-tab="general">Datos del parqueadero</button></li>' +
       '<li class="nav-item"><button class="nav-link" data-tab="tarifas">Tarifas</button></li>' +
+      '<li class="nav-item"><button class="nav-link" data-tab="respaldo">Copia de seguridad</button></li>' +
     '</ul>' +
     '<div id="tab-general"></div>' +
-    '<div id="tab-tarifas" class="d-none"></div>';
+    '<div id="tab-tarifas" class="d-none"></div>' +
+    '<div id="tab-respaldo" class="d-none"></div>';
 
   document.querySelectorAll('#tabs-config button').forEach(function (btn) {
     btn.addEventListener('click', function () {
@@ -23,8 +27,11 @@ export function render(contenedor) {
       var tab = btn.getAttribute('data-tab');
       document.getElementById('tab-general').classList.toggle('d-none', tab !== 'general');
       document.getElementById('tab-tarifas').classList.toggle('d-none', tab !== 'tarifas');
+      document.getElementById('tab-respaldo').classList.toggle('d-none', tab !== 'respaldo');
     });
   });
+
+  renderRespaldo();
 
   Promise.all([obtenerConfiguracion(), obtenerTarifas()]).then(function (resultados) {
     renderGeneral(resultados[0]);
@@ -120,6 +127,69 @@ function renderTarifas(tarifas) {
     }).catch(function (err) {
       alertaError('Error', err.message || 'No se pudo guardar.');
     });
+  });
+}
+
+function renderRespaldo() {
+  var cont = document.getElementById('tab-respaldo');
+  cont.innerHTML =
+    '<div class="card" style="max-width:640px;"><div class="card-body">' +
+      '<div class="alert alert-warning small">' +
+        '<i class="fa-solid fa-triangle-exclamation"></i> Todos los datos viven <strong>solo en este navegador de este computador</strong>. ' +
+        'Si se borra el historial del navegador, se cambia de equipo o se daña el disco, se pierden. ' +
+        'Descargue una copia al cerrar cada dia y guardela fuera del computador (USB, correo o nube).' +
+      '</div>' +
+      '<h6>Descargar copia</h6>' +
+      '<p class="small text-muted">Genera un archivo .json con toda la informacion: ingresos, pagos, recibos, caja, usuarios (contrasenas protegidas, no legibles), configuracion y auditoria.</p>' +
+      '<button class="btn btn-primary mb-4" id="btn-exportar"><i class="fa-solid fa-download"></i> Descargar copia de seguridad</button>' +
+      '<h6>Restaurar copia</h6>' +
+      '<p class="small text-muted">Reemplaza <strong>todo</strong> lo que hay en este navegador por el contenido del archivo. Use la misma copia para pasar la app a otro computador.</p>' +
+      '<input type="file" accept=".json,application/json" class="form-control mb-2" id="archivo-restaurar">' +
+      '<button class="btn btn-outline-danger" id="btn-restaurar"><i class="fa-solid fa-upload"></i> Restaurar</button>' +
+    '</div></div>';
+
+  document.getElementById('btn-exportar').addEventListener('click', function () {
+    exportarTodo().then(function (copia) {
+      var blob = new Blob([JSON.stringify(copia)], { type: 'application/json' });
+      var a = document.createElement('a');
+      var f = new Date();
+      var dos = function (n) { return (n < 10 ? '0' : '') + n; };
+      a.href = URL.createObjectURL(blob);
+      a.download = 'parqueadero-copia-' + f.getFullYear() + '-' + dos(f.getMonth() + 1) + '-' + dos(f.getDate()) + '_' + dos(f.getHours()) + dos(f.getMinutes()) + '.json';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+      registrarAuditoria('exportar_copia', 'sistema', null, 'Copia de seguridad descargada');
+    }).catch(function (err) { alertaError('Error', err.message || 'No se pudo generar la copia.'); });
+  });
+
+  document.getElementById('btn-restaurar').addEventListener('click', function () {
+    var input = document.getElementById('archivo-restaurar');
+    if (!input.files || !input.files[0]) { alertaError('Falta el archivo', 'Seleccione el archivo .json de la copia.'); return; }
+    var lector = new FileReader();
+    lector.onload = function () {
+      var copia;
+      try { copia = JSON.parse(lector.result); } catch (e) { alertaError('Archivo no valido', 'No es un archivo de copia de seguridad.'); return; }
+      Swal.fire({
+        icon: 'warning',
+        title: 'Restaurar copia',
+        text: 'Se reemplazaran TODOS los datos de este navegador por los de la copia (' + (copia.exportadoEn || 'fecha desconocida') + '). Esta accion no se puede deshacer. Escriba RESTAURAR para confirmar.',
+        input: 'text',
+        showCancelButton: true,
+        confirmButtonText: 'Restaurar',
+        cancelButtonText: 'Cancelar',
+        inputValidator: function (v) { if (v !== 'RESTAURAR') { return 'Escriba RESTAURAR en mayusculas'; } }
+      }).then(function (r) {
+        if (!r.isConfirmed) { return; }
+        return restaurarTodo(copia).then(function () {
+          return Swal.fire({ icon: 'success', title: 'Copia restaurada', text: 'La aplicacion se recargara. Ingrese con un usuario de la copia.' });
+        }).then(function () {
+          try { sessionStorage.clear(); } catch (e) { /* ignorar */ }
+          location.reload();
+        });
+      }).catch(function (err) { alertaError('Error', err.message || 'No se pudo restaurar.'); });
+    };
+    lector.readAsText(input.files[0]);
   });
 }
 

@@ -1,7 +1,7 @@
 // ============================================================================
-// RECIBOS (consecutivo unico garantizado con transaccion de Firestore)
+// RECIBOS (consecutivo unico garantizado con transaccion del almacen local)
 // ============================================================================
-import { db, doc, getDoc, addDoc, updateDoc, collection, query, orderBy, limit, getDocs, runTransaction } from '../core/firebase-init.js';
+import { db, doc, getDoc, addDoc, updateDoc, collection, query, orderBy, limit, getDocs, runTransaction } from '../core/almacen-local.js';
 import { registrarAuditoria } from '../core/audit.js';
 
 // Genera el siguiente consecutivo de forma atomica y crea el documento del

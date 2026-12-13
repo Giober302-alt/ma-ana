@@ -3,10 +3,10 @@
 // ============================================================================
 // Registra quien hizo que, cuando y sobre que, tal como lo exige el encargo:
 // "Guardar auditoria de cada accion: usuario, fecha, hora, tipo de accion y
-// detalle." La coleccion es de solo-creacion (ver firestore.rules): nadie,
-// ni siquiera el administrador, puede editar o borrar un registro existente.
+// detalle." La app solo crea registros de auditoria: no existe ninguna
+// pantalla para editarlos o borrarlos, ni siquiera para el administrador.
 // ============================================================================
-import { db, addDoc, collection, serverTimestamp } from './firebase-init.js';
+import { db, addDoc, collection, serverTimestamp } from './almacen-local.js';
 import { estado } from './state.js';
 
 export function registrarAuditoria(accion, entidad, entidadId, detalle, datosAntes, datosDespues) {

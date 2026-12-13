@@ -1,7 +1,7 @@
 // ============================================================================
 // CONFIGURACION GENERAL DEL PARQUEADERO (documento unico: configuracion/general)
 // ============================================================================
-import { db, doc, getDoc, setDoc } from '../core/firebase-init.js';
+import { db, doc, getDoc, setDoc } from '../core/almacen-local.js';
 import { registrarAuditoria } from '../core/audit.js';
 
 export var CONFIGURACION_POR_DEFECTO = {

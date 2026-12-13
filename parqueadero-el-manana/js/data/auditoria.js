@@ -1,7 +1,7 @@
 // ============================================================================
-// LECTURA DEL HISTORIAL DE AUDITORIA (solo administrador, ver firestore.rules)
+// LECTURA DEL HISTORIAL DE AUDITORIA (solo administrador)
 // ============================================================================
-import { db, getDocs, collection, query, orderBy, limit } from '../core/firebase-init.js';
+import { db, getDocs, collection, query, orderBy, limit } from '../core/almacen-local.js';
 
 export function listarAuditoria(filtros) {
   filtros = filtros || {};

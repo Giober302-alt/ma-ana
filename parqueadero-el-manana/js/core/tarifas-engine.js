@@ -2,7 +2,7 @@
 // MOTOR DE LIQUIDACION DE TARIFAS
 // ============================================================================
 // Esta es la pieza mas delicada del sistema: calcula cuanto debe pagar un
-// vehiculo al salir. Esta aislada en este archivo (sin tocar Firestore ni la
+// vehiculo al salir. Esta aislada en este archivo (sin tocar el almacen de datos ni la
 // interfaz) para poder probarla de forma independiente -> ver
 // tests/tarifa-engine.test.html con los casos de prueba pedidos en el
 // encargo.

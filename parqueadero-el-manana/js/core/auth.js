@@ -1,7 +1,7 @@
 // ============================================================================
 // AUTENTICACION Y CARGA DE SESION
 // ============================================================================
-import { auth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from './firebase-init.js';
+import { auth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from './almacen-local.js';
 import { estado, limpiarEstadoSesion } from './state.js';
 import { obtenerPerfilUsuario } from '../data/usuarios.js';
 import { obtenerConfiguracion } from '../data/configuracion.js';
@@ -31,7 +31,7 @@ export function cerrarSesion() {
   });
 }
 
-// Escucha los cambios de sesion de Firebase y recarga perfil/config/tarifas
+// Escucha los cambios de sesion y recarga perfil/config/tarifas
 // cada vez. Devuelve una funcion para des-suscribirse si se necesitara.
 export function observarSesion() {
   return onAuthStateChanged(auth, function (usuarioAuth) {
@@ -53,9 +53,8 @@ export function observarSesion() {
       estado.clientesPuntosCobro = resultados[3];
 
       if (!estado.usuarioPerfil || estado.usuarioPerfil.activo === false) {
-        // Usuario autenticado en Firebase Auth pero sin perfil activo en
-        // Firestore (recien creado sin terminar de configurar, o
-        // desactivado por un administrador): no se le permite continuar.
+        // Cuenta valida pero sin perfil activo (desactivada por un
+        // administrador): no se le permite continuar.
         notificar({ error: 'sin_perfil_o_inactivo' });
         return;
       }

@@ -2,7 +2,7 @@
 // PANTALLA: USUARIOS (solo administrador)
 // ============================================================================
 import { escapeHtml, alertaError, alertaExito, confirmar } from '../core/utils.js';
-import { listarUsuarios, crearUsuario, desactivarUsuario, reactivarUsuario, actualizarUsuario, ROLES_VALIDOS } from '../data/usuarios.js';
+import { listarUsuarios, crearUsuario, desactivarUsuario, reactivarUsuario, actualizarUsuario, restablecerContrasena, ROLES_VALIDOS } from '../data/usuarios.js';
 
 export function render(contenedor) {
   contenedor.innerHTML =
@@ -15,7 +15,7 @@ export function render(contenedor) {
             '<form id="form-nuevo-usuario">' +
               '<div class="mb-2"><label class="form-label">Nombre completo</label><input type="text" class="form-control" id="nu-nombre" required></div>' +
               '<div class="mb-2"><label class="form-label">Correo electronico</label><input type="email" class="form-control" id="nu-email" required></div>' +
-              '<div class="mb-2"><label class="form-label">Contrasena temporal</label><input type="text" class="form-control" id="nu-password" minlength="6" required></div>' +
+              '<div class="mb-2"><label class="form-label">Contrasena temporal</label><input type="text" class="form-control" id="nu-password" minlength="8" required></div>' +
               '<div class="mb-2"><label class="form-label">Rol</label>' +
                 '<select class="form-select" id="nu-rol">' +
                   ROLES_VALIDOS.map(function (r) { return '<option value="' + r + '">' + r.charAt(0).toUpperCase() + r.slice(1) + '</option>'; }).join('') +
@@ -63,7 +63,7 @@ export function render(contenedor) {
 function traducirErrorAuth(err) {
   var codigo = err && err.code;
   if (codigo === 'auth/email-already-in-use') { return 'Ese correo ya esta registrado.'; }
-  if (codigo === 'auth/weak-password') { return 'La contrasena es muy debil (minimo 6 caracteres).'; }
+  if (codigo === 'auth/weak-password') { return 'La contrasena es muy corta (minimo 8 caracteres).'; }
   if (codigo === 'auth/invalid-email') { return 'El correo no es valido.'; }
   return (err && err.message) || 'No se pudo crear el usuario.';
 }
@@ -83,9 +83,10 @@ function cargarTabla() {
           ROLES_VALIDOS.map(function (r) { return '<option value="' + r + '"' + (r === u.rol ? ' selected' : '') + '>' + r + '</option>'; }).join('') +
         '</select></td>' +
         '<td>' + (u.activo === false ? '<span class="badge bg-secondary">Inactivo</span>' : '<span class="badge bg-success">Activo</span>') + '</td>' +
-        '<td>' + (u.activo === false
+        '<td class="text-nowrap">' + (u.activo === false
           ? '<button class="btn btn-sm btn-outline-success" data-reactivar="' + u.id + '">Reactivar</button>'
           : '<button class="btn btn-sm btn-outline-danger" data-desactivar="' + u.id + '">Desactivar</button>') +
+          ' <button class="btn btn-sm btn-outline-secondary" data-clave="' + u.id + '" title="Asignar contrasena nueva"><i class="fa-solid fa-key"></i></button>' +
         '</td></tr>';
     }).join('');
 
@@ -104,6 +105,25 @@ function cargarTabla() {
           if (!ok) { return; }
           return desactivarUsuario(uid).then(cargarTabla);
         });
+      });
+    });
+    tbody.querySelectorAll('[data-clave]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var uid = btn.getAttribute('data-clave');
+        Swal.fire({
+          title: 'Asignar contrasena nueva',
+          input: 'text',
+          inputLabel: 'Minimo 8 caracteres. Entreguela al usuario.',
+          showCancelButton: true,
+          confirmButtonText: 'Guardar',
+          cancelButtonText: 'Cancelar',
+          inputValidator: function (v) { if (!v || v.length < 8) { return 'Minimo 8 caracteres'; } }
+        }).then(function (r) {
+          if (!r.isConfirmed) { return; }
+          return restablecerContrasena(uid, r.value).then(function () {
+            alertaExito('Listo', 'La contrasena fue cambiada.');
+          });
+        }).catch(function (err) { alertaError('Error', traducirErrorAuth(err)); });
       });
     });
     tbody.querySelectorAll('[data-reactivar]').forEach(function (btn) {

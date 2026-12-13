@@ -4,7 +4,7 @@
 import {
   db, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, collection, query, where,
   orderBy, limit, onSnapshot, runTransaction
-} from '../core/firebase-init.js';
+} from '../core/almacen-local.js';
 import { registrarAuditoria } from '../core/audit.js';
 import { normalizarPlaca } from '../core/utils.js';
 import { calcularLiquidacion } from '../core/tarifas-engine.js';
@@ -112,7 +112,7 @@ export function confirmarSalida(vehiculoActivo, liquidacion, fechaSalida) {
 }
 
 // Correccion de un registro de ingreso/salida: solo administrador (forzado
-// tambien por firestore.rules), siempre con auditoria y motivo obligatorio.
+// en la interfaz por rol), siempre con auditoria y motivo obligatorio.
 export function corregirRegistroHistorial(historialId, cambios, motivo) {
   return getDoc(doc(db, 'historialIngresosSalidas', historialId)).then(function (snap) {
     var antes = snap.exists() ? snap.data() : null;

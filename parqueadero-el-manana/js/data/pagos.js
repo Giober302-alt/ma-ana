@@ -3,7 +3,7 @@
 // ============================================================================
 import {
   db, doc, getDoc, getDocs, addDoc, updateDoc, collection, query, where, orderBy, limit
-} from '../core/firebase-init.js';
+} from '../core/almacen-local.js';
 import { registrarAuditoria } from '../core/audit.js';
 import { estado } from '../core/state.js';
 
@@ -25,7 +25,7 @@ export function registrarPago(datos) {
   });
 }
 
-// Solo administrador (reforzado tambien por firestore.rules). Requiere
+// Solo administrador (la interfaz solo se lo muestra a ese rol). Requiere
 // motivo obligatorio, ya pedido en la UI con pedirTextoObligatorio().
 export function anularPago(pagoId, motivo) {
   return getDoc(doc(db, 'pagos', pagoId)).then(function (snap) {

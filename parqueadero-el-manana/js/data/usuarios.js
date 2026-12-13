@@ -1,26 +1,10 @@
 // ============================================================================
 // USUARIOS
 // ============================================================================
-// Nota tecnica importante (documentada tambien en el README): Firebase
-// Authentication del lado del cliente NO tiene una forma nativa de "crear un
-// usuario sin iniciar sesion como el". Si el administrador usa
-// createUserWithEmailAndPassword directamente, Firebase lo desconecta a el y
-// lo reemplaza por el usuario nuevo recien creado, lo cual es inaceptable
-// para un panel de administracion.
-//
-// Solucion 100% gratuita y sin servidor (sin Cloud Functions, que ademas
-// hoy en dia exigen el plan de pago "Blaze" de Firebase para poder
-// desplegarse): se crea una SEGUNDA instancia de la app de Firebase, solo
-// para dar de alta usuarios, se usa una sola vez y se cierra esa sesion
-// secundaria sin tocar la sesion principal del administrador.
+// Las cuentas (correo + contrasena) se guardan en el almacen local del
+// navegador (ver js/core/almacen-local.js), con la contrasena protegida con
+// PBKDF2. Crear un usuario NO cierra la sesion del administrador.
 // ============================================================================
-import { firebaseConfig } from './../firebase-config.js';
-import { initializeApp, getApps, deleteApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
-import {
-  getAuth,
-  createUserWithEmailAndPassword,
-  signOut as signOutSecundario
-} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
 import {
   db,
   doc,
@@ -30,8 +14,10 @@ import {
   updateDoc,
   collection,
   query,
-  orderBy
-} from '../core/firebase-init.js';
+  orderBy,
+  crearCuentaLocal,
+  cambiarContrasenaLocal
+} from '../core/almacen-local.js';
 import { registrarAuditoria } from '../core/audit.js';
 
 export var ROLES_VALIDOS = ['administrador', 'operador', 'consulta'];
@@ -51,42 +37,41 @@ export function listarUsuarios() {
   });
 }
 
-// Crea un usuario nuevo (Auth + perfil en Firestore) sin cerrar la sesion
-// del administrador que esta ejecutando la accion.
-export function crearUsuario(datos) {
+// Crea un usuario nuevo (cuenta local + perfil) sin cerrar la sesion del
+// administrador que esta ejecutando la accion. Con opciones.primerAdmin se
+// usa para crear el primer administrador desde la pantalla de inicio.
+export function crearUsuario(datos, opciones) {
   // datos: { nombre, email, password, rol }
   if (ROLES_VALIDOS.indexOf(datos.rol) === -1) {
     return Promise.reject(new Error('Rol invalido: ' + datos.rol));
   }
-
-  var nombreAppSecundaria = 'app-secundaria-crear-usuario-' + Date.now();
-  var appSecundaria = initializeApp(firebaseConfig, nombreAppSecundaria);
-  var authSecundario = getAuth(appSecundaria);
-
-  return createUserWithEmailAndPassword(authSecundario, datos.email, datos.password)
-    .then(function (credencial) {
-      var uid = credencial.user.uid;
-      var perfil = {
-        nombre: datos.nombre,
-        email: datos.email,
-        rol: datos.rol,
-        activo: true,
-        creadoEn: new Date().toISOString()
-      };
-      return setDoc(doc(db, 'usuarios', uid), perfil).then(function () {
-        return signOutSecundario(authSecundario);
-      }).then(function () {
-        return deleteApp(appSecundaria);
-      }).then(function () {
-        registrarAuditoria('crear', 'usuarios', uid, 'Usuario creado: ' + datos.email + ' (' + datos.rol + ')', null, perfil);
-        return Object.assign({ id: uid }, perfil);
-      });
-    })
-    .catch(function (err) {
-      // Limpieza de la app secundaria incluso si algo fallo.
-      try { deleteApp(appSecundaria); } catch (e) { /* ignorar */ }
-      throw err;
+  var email = String(datos.email || '').trim().toLowerCase();
+  return crearCuentaLocal(email, datos.password).then(function (uid) {
+    var perfil = {
+      nombre: datos.nombre,
+      email: email,
+      rol: datos.rol,
+      activo: true,
+      creadoEn: new Date().toISOString()
+    };
+    return setDoc(doc(db, 'usuarios', uid), perfil).then(function () {
+      var detalle = (opciones && opciones.primerAdmin ? 'Primer administrador creado: ' : 'Usuario creado: ') + email + ' (' + datos.rol + ')';
+      registrarAuditoria('crear', 'usuarios', uid, detalle, null, perfil);
+      return Object.assign({ id: uid }, perfil);
     });
+  });
+}
+
+// Solo administrador: asigna una contrasena nueva a un usuario (por ejemplo,
+// si la olvido). Queda en la auditoria, sin guardar la contrasena.
+export function restablecerContrasena(uid, nuevaPassword) {
+  return getDoc(doc(db, 'usuarios', uid)).then(function (snap) {
+    if (!snap.exists()) { throw new Error('Usuario no encontrado'); }
+    var email = snap.data().email;
+    return cambiarContrasenaLocal(email, nuevaPassword).then(function () {
+      registrarAuditoria('restablecer_contrasena', 'usuarios', uid, 'Contrasena restablecida para ' + email);
+    });
+  });
 }
 
 export function actualizarUsuario(uid, cambios) {

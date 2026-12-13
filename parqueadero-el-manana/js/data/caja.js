@@ -3,7 +3,7 @@
 // ============================================================================
 import {
   db, doc, getDoc, getDocs, addDoc, updateDoc, collection, query, where, orderBy, limit
-} from '../core/firebase-init.js';
+} from '../core/almacen-local.js';
 import { registrarAuditoria } from '../core/audit.js';
 import { estado } from '../core/state.js';
 import { listarPagosPorTurno } from './pagos.js';

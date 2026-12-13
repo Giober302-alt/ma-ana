@@ -37,6 +37,34 @@
             <i class="fa-solid fa-right-to-bracket"></i> Ingresar
           </button>
         </form>
+
+        <!-- Primera vez: no hay ningun usuario todavia en este navegador -->
+        <form id="form-primer-admin" class="d-none">
+          <div class="alert alert-info small py-2">
+            Primera vez en este computador: cree el <strong>usuario administrador</strong>.
+            Anote el correo y la contrasena; con ellos entrara siempre.
+          </div>
+          <div class="mb-2">
+            <label class="form-label">Nombre completo</label>
+            <input type="text" class="form-control" id="pa-nombre" required>
+          </div>
+          <div class="mb-2">
+            <label class="form-label">Correo (sera su usuario)</label>
+            <input type="email" class="form-control" id="pa-email" required autocomplete="username">
+          </div>
+          <div class="mb-2">
+            <label class="form-label">Contrasena (minimo 8 caracteres)</label>
+            <input type="password" class="form-control" id="pa-password" minlength="8" required autocomplete="new-password">
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Repita la contrasena</label>
+            <input type="password" class="form-control" id="pa-password2" minlength="8" required autocomplete="new-password">
+          </div>
+          <div id="pa-error" class="alert alert-danger d-none py-2"></div>
+          <button type="submit" class="btn btn-success btn-lg w-100" id="btn-primer-admin">
+            <i class="fa-solid fa-user-shield"></i> Crear administrador
+          </button>
+        </form>
       </div>
     </div>
   </div>
@@ -81,7 +109,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
 
-  <!-- App (modulos ES6 nativos, sin build/Node.js) -->
+  <!-- App (modulos ES6 nativos, sin build/Node.js; datos guardados en este navegador) -->
   <script type="module" src="js/app.js"></script>
 </body>
 </html>

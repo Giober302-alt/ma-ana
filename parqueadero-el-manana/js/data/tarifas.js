@@ -1,7 +1,7 @@
 // ============================================================================
 // TARIFAS (documento unico: tarifas/general)
 // ============================================================================
-import { db, doc, getDoc, setDoc } from '../core/firebase-init.js';
+import { db, doc, getDoc, setDoc } from '../core/almacen-local.js';
 import { registrarAuditoria } from '../core/audit.js';
 import { TARIFAS_POR_DEFECTO } from '../core/tarifas-engine.js';
 

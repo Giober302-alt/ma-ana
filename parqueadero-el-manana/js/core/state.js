@@ -1,16 +1,13 @@
 // ============================================================================
 // ESTADO EN MEMORIA DE LA APLICACION
 // ============================================================================
-// Siguiendo la convencion establecida para este tipo de entregables: nunca
-// usar localStorage/sessionStorage (bloqueados o poco confiables en algunos
-// entornos). Todo el estado de sesion vive en memoria mientras la pestana
-// esta abierta; al recargar la pagina, Firebase Auth vuelve a emitir el
-// usuario autenticado (persistencia de Firebase, no del navegador vía
-// localStorage manual) y este objeto se reconstruye desde Firestore.
+// El estado de la sesion vive en memoria mientras la pestana esta abierta.
+// Los datos se guardan en el navegador (IndexedDB) a traves de
+// js/core/almacen-local.js y este objeto se reconstruye desde alli.
 // ============================================================================
 
 export var estado = {
-  usuarioAuth: null,      // objeto de Firebase Auth (uid, email)
+  usuarioAuth: null,      // cuenta local que inicio sesion (uid, email)
   usuarioPerfil: null,    // doc de /usuarios/{uid}: { nombre, rol, activo, ... }
   configuracion: null,    // doc de /configuracion/general
   tarifas: null,          // doc de /tarifas/general

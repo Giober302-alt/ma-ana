@@ -3,7 +3,7 @@
 // ============================================================================
 import {
   db, doc, getDoc, getDocs, addDoc, updateDoc, deleteDoc, collection, query, orderBy
-} from '../core/firebase-init.js';
+} from '../core/almacen-local.js';
 import { registrarAuditoria } from '../core/audit.js';
 
 export function listarClientes() {

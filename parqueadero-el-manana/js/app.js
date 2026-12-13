@@ -6,6 +6,8 @@ import { iniciarSesion, cerrarSesion, observarSesion, alCambiarSesion } from './
 import { registrarPantalla, inicializarRouter, renderizarPantallaActual, obtenerPantallasDeMenu, navegarA } from './core/router.js';
 import { alertaError } from './core/utils.js';
 import { obtenerConfiguracion } from './data/configuracion.js';
+import { crearUsuario } from './data/usuarios.js';
+import { hayCuentas } from './core/almacen-local.js';
 
 import { render as renderDashboard } from './ui/dashboard.js';
 import { render as renderIngreso } from './ui/ingreso.js';
@@ -108,7 +110,52 @@ obtenerConfiguracion().then(function (config) {
   if (config && config.nombreParqueadero) {
     loginNombreParqueadero.textContent = config.nombreParqueadero;
   }
-}).catch(function () { /* silencioso: aun no hay sesion ni reglas lo permiten */ });
+}).catch(function () { /* silencioso */ });
+
+// ----------------------------------------------------------------------------
+// Primer uso: si no hay ninguna cuenta en este navegador, se pide crear el
+// administrador en lugar de mostrar el login.
+// ----------------------------------------------------------------------------
+var formPrimerAdmin = document.getElementById('form-primer-admin');
+var paError = document.getElementById('pa-error');
+
+function revisarPrimerUso() {
+  return hayCuentas().then(function (hay) {
+    formLogin.classList.toggle('d-none', !hay);
+    formPrimerAdmin.classList.toggle('d-none', hay);
+  });
+}
+
+formPrimerAdmin.addEventListener('submit', function (ev) {
+  ev.preventDefault();
+  paError.classList.add('d-none');
+  var nombre = document.getElementById('pa-nombre').value.trim();
+  var email = document.getElementById('pa-email').value.trim();
+  var password = document.getElementById('pa-password').value;
+  if (password !== document.getElementById('pa-password2').value) {
+    paError.textContent = 'Las contrasenas no coinciden.';
+    paError.classList.remove('d-none');
+    return;
+  }
+  var btn = document.getElementById('btn-primer-admin');
+  btn.disabled = true;
+  hayCuentas().then(function (hay) {
+    if (hay) { throw new Error('Ya existe un usuario. Recargue la pagina e inicie sesion.'); }
+    return crearUsuario({ nombre: nombre, email: email, password: password, rol: 'administrador' }, { primerAdmin: true });
+  }).then(function () {
+    return iniciarSesion(email, password);
+  }).catch(function (err) {
+    var msg = (err && err.code === 'auth/invalid-email') ? 'El correo no es valido.' :
+      (err && err.code === 'auth/weak-password') ? 'La contrasena debe tener minimo 8 caracteres.' :
+      ((err && err.message) || 'No se pudo crear el administrador.');
+    paError.textContent = msg;
+    paError.classList.remove('d-none');
+  }).finally(function () {
+    btn.disabled = false;
+  });
+});
+
+revisarPrimerUso();
 
 formLogin.addEventListener('submit', function (ev) {
   ev.preventDefault();
@@ -170,6 +217,7 @@ function mostrarLogin(mensajeError) {
   appPrincipal.classList.add('d-none');
   pantallaLogin.classList.remove('d-none');
   formLogin.reset();
+  revisarPrimerUso();
   if (mensajeError) {
     loginError.textContent = mensajeError;
     loginError.classList.remove('d-none');
